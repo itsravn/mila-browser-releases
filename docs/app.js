@@ -26,7 +26,8 @@ try {
 // Oyun modu: Mila uyur, şehrin ışıkları kısılır
 function setGame(on) {
   sleeping = on;
-  scenes.forEach((s) => { s.dataset.eyes = on ? 'sleep' : 'wake'; });
+  scenes.forEach((s) => { s.dataset.eyes = on ? 'sleep' : 'open'; });
+  moveLids(on ? 1 : 0, 650);
   document.querySelectorAll('[data-game]').forEach((b) => {
     b.setAttribute('aria-pressed', String(on));
     b.dataset.off ??= b.textContent;
@@ -36,8 +37,11 @@ function setGame(on) {
 }
 document.querySelectorAll('[data-game]').forEach((b) => b.addEventListener('click', () => {
   setGame(!sleeping);
-  // Aşağıdaki düğmeden basılınca Mila görünsün
-  if (!b.closest('.hero')) document.getElementById('hero').scrollIntoView();
+  // Mila'nın gözleri ekranda değilse (telefon, aşağıdaki düğme) oraya kaydır
+  const eye = document.querySelector('.hero .nt-up').getBoundingClientRect();
+  if (eye.top < 70 || eye.bottom > innerHeight - 40) {
+    scrollBy({ top: eye.top + eye.height / 2 - innerHeight / 2 });
+  }
 }));
 addEventListener('keydown', (e) => {
   if (e.ctrlKey && e.shiftKey && e.code === 'KeyG') {
@@ -46,16 +50,53 @@ addEventListener('keydown', (e) => {
   }
 });
 
-// Göz kırpma ve imleci izleme
-scenes.forEach((scene) => {
-  scene.addEventListener('animationend', (e) => {
-    if (!sleeping && /^nt-up-(wake|blink|slow)$/.test(e.animationName)) scene.dataset.eyes = 'open';
-  });
-});
+// Göz kapakları. CSS'teki "d" özelliği Safari'de çalışmadığı için yollar doğrudan yazılır.
+const lids = scenes.map((s) => ({
+  ap: s.querySelectorAll('.nt-ap'),
+  cover: s.querySelectorAll('.nt-cv'),
+  up: s.querySelectorAll('.nt-up'),
+  low: s.querySelectorAll('.nt-lo'),
+  glow: s.querySelectorAll('.nt-glow'),
+}));
+let closed = 0; // 0 açık, 1 kapalı
+let lidFrame = 0;
+
+function drawLids(k) {
+  closed = k;
+  const at = (from) => (from + (56 - from) * k).toFixed(1);
+  const u = at(-132), w = at(132), u2 = at(-126), w2 = at(126);
+  const put = (list, d) => list.forEach((el) => el.setAttribute('d', d));
+  for (const l of lids) {
+    put(l.ap, `M-93 0C-93 ${u} 93 ${u} 93 0C93 ${w} -93 ${w} -93 0Z`);
+    put(l.cover, `M-93 0C-93 -132 93 -132 93 0C93 ${u} -93 ${u} -93 0Z`);
+    put(l.up, `M-90 0C-90 ${u2} 90 ${u2} 90 0`);
+    put(l.low, `M-90 0C-90 ${w2} 90 ${w2} 90 0`);
+    l.glow.forEach((el) => el.setAttribute('opacity', (1 - k).toFixed(2)));
+  }
+}
+
+function moveLids(target, ms, then) {
+  cancelAnimationFrame(lidFrame);
+  if (still.matches) {
+    drawLids(target);
+    then?.();
+    return;
+  }
+  const from = closed;
+  const start = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, Math.max(0, (now - start) / ms));
+    drawLids(from + (target - from) * (t * t * (3 - 2 * t)));
+    if (t < 1) lidFrame = requestAnimationFrame(step);
+    else then?.();
+  };
+  lidFrame = requestAnimationFrame(step);
+}
+
 setInterval(() => {
   if (sleeping || still.matches || document.hidden) return;
-  const state = Math.random() < 0.35 ? 'slow' : 'blink';
-  scenes.forEach((s) => { s.dataset.eyes = state; });
+  const slow = Math.random() < 0.35;
+  moveLids(1, slow ? 380 : 110, () => moveLids(0, slow ? 520 : 200));
 }, 5200);
 
 const pupils = scenes.map((s) => [s, [...s.querySelectorAll('.nt-pupil')]]);

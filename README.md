@@ -6,6 +6,8 @@
 
 <a href="../../releases/latest/download/MilaBrowser-win-Setup.exe"><img src="assets/indir-buton.webp" alt="Windows için indir" width="300"></a>
 
+[**Web sitesi: itsravn.github.io/MilaBrowser**](https://itsravn.github.io/MilaBrowser/)
+
 **Ücretsiz** · Windows 10 ve 11 (64 bit) · Yönetici izni gerekmez
 
 [Oyun modu](#oyun-modu) &nbsp;·&nbsp; [Bellek](#bellek) &nbsp;·&nbsp; [Kalkan](#kalkan) &nbsp;·&nbsp; [Temalar](#temalar) &nbsp;·&nbsp; [Düzen](#düzen) &nbsp;·&nbsp; [Mila Corner](#mila-corner) &nbsp;·&nbsp; [Gizlilik](#gizlilik) &nbsp;·&nbsp; [Kurulum](#kurulum)
